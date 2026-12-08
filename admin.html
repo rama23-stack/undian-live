@@ -63,6 +63,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      text-decoration: none;
       transition: 0.2s;
     }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -127,7 +128,7 @@
     .stat-card .value { font-size: 1.75rem; font-weight: 800; margin: 6px 0 4px; font-family: 'JetBrains Mono', monospace; }
     .stat-card .sub { font-size: 0.8rem; color: var(--text-muted); }
 
-    /* PANEL GRID (KONTROL UNDIAN & UPLOAD EXCEL) */
+    /* PANEL GRID */
     .control-grid {
       display: grid;
       grid-template-columns: 1.4fr 1fr;
@@ -189,7 +190,6 @@
       gap: 8px;
     }
 
-    /* ACTIVE BATCH RESULT LIST DI ADMIN */
     .active-results-list {
       display: flex;
       flex-direction: column;
@@ -316,6 +316,37 @@
       font-size: 0.82rem;
       color: var(--text-muted);
     }
+
+    /* MODAL RESET ALL DATA */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-box {
+      background: var(--bg-panel);
+      border: 2px solid var(--danger);
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 420px;
+    }
+    .modal-box h3 { color: #fca5a5; margin-bottom: 8px; }
+    .modal-box p { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5; }
+    .modal-box input {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #060913;
+      color: white;
+    }
   </style>
 </head>
 <body>
@@ -329,9 +360,12 @@
       </div>
     </div>
     <div class="header-right" id="headerActions" style="display:none;">
-      <button class="btn btn-outline" onclick="loadAllData()">🔄 Refresh Data</button>
-      <button class="btn btn-emerald" onclick="exportBeritaAcaraExcel()">📥 Download Laporan Excel (3 Sheet)</button>
-      <button class="btn btn-danger" onclick="logoutAdmin()">Keluar</button>
+      <a href="index.html" target="_blank" class="btn btn-outline">📺 Layar Utama</a>
+      <a href="scan.html" target="_blank" class="btn btn-outline">📱 Pos Scan</a>
+      <button class="btn btn-outline" onclick="loadAllData()">🔄 Refresh</button>
+      <button class="btn btn-emerald" onclick="exportBeritaAcaraExcel()">📥 Export Excel (3 Sheet)</button>
+      <button class="btn btn-danger" onclick="openResetModal()">⚠️ Reset All Data</button>
+      <button class="btn btn-outline" onclick="logoutAdmin()">Keluar</button>
     </div>
   </header>
 
@@ -405,7 +439,7 @@
         </div>
 
         <div style="font-size:0.82rem; font-weight:700; color:var(--text-muted); margin-bottom:8px;">
-          Hasil Sesi Aktif (Klik "Gugurkan" jika pemenang tidak hadir $\rightarrow$ hadiah masuk ke Batch Tambahan):
+          Hasil Sesi Aktif (Klik "Gugurkan" jika pemenang tidak hadir → hadiah masuk ke Batch Tambahan):
         </div>
         <div class="active-results-list" id="activeBatchResults">
           <div style="color:#64748b; font-size:0.85rem; padding:16px; text-align:center;">Belum ada sesi undian berjalan.</div>
@@ -481,19 +515,44 @@
 
   </div>
 
+  <!-- MODAL KONFIRMASI RESET ALL DATA (WAJIB RE-AUTH EMAIL & PASSWORD) -->
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal-box">
+      <h3>⚠️ Konfirmasi Reset All Data</h3>
+      <p>
+        Tindakan ini akan <strong>menghapus permanen seluruh data</strong> (Master Karyawan, Daftar Hadiah, Kehadiran Scan, dan Riwayat Pemenang) untuk persiapan acara baru.<br><br>
+        Masukkan kembali <strong>Email & Password Admin</strong> untuk melanjutkan:
+      </p>
+      <form id="resetConfirmForm">
+        <input type="email" id="resetEmail" required placeholder="Konfirmasi Email Admin">
+        <input type="password" id="resetPassword" required placeholder="Konfirmasi Password Admin">
+        <div id="resetProgressText" style="font-size:0.8rem; color:#fbbf24; margin-bottom:10px;"></div>
+        <div style="display:flex; gap:8px;">
+          <button type="submit" class="btn btn-danger" id="btnConfirmReset" style="flex:1; justify-content:center;">Hapus Semua Data</button>
+          <button type="button" class="btn btn-outline" id="btnCancelReset" onclick="closeResetModal()">Batal</button>
+        </div>
+        <p id="resetErrText" style="color:#f87171; font-size:0.8rem; margin-top:10px; margin-bottom:0;"></p>
+      </form>
+    </div>
+  </div>
+
   <script type="module">
     import { db, auth } from "./firebase-config.js";
-    import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
-      doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot, writeBatch, serverTimestamp
+      signInWithEmailAndPassword, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      doc, setDoc, updateDoc, collection, getDocs, onSnapshot, writeBatch, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // STATE IN-MEMORY
-    let masterMap = new Map();   // nik -> { nik, rfidUid, nama, divisi }
-    let hadirMap = new Map();    // nik -> { nik, nama, divisi, waktuScan, sumber, statusUndian }
-    let winnersMap = new Map();  // nik -> winnerObj
-    let prizesList = [];         // array of { id, batch, hadiah, gambar, status, winnerNik, winnerNama }
+    let masterMap = new Map();
+    let hadirMap = new Map();
+    let winnersMap = new Map();
+    let allBlockedNiks = new Set();
+    let prizesList = [];
     let currentLiveStatus = null;
+    let isDrawingLock = false;
 
     let activeTab = "PESERTA";
     let currentPage = 1;
@@ -531,11 +590,97 @@
 
     window.logoutAdmin = () => signOut(auth);
 
-    // REALTIME LISTENERS UNTUK PEMENANG (AGAR STATUS BLOK HIJAU KLAIM LANGSUNG MUNCUL) & LIVE STATUS
+    // ==========================================
+    // RESET ALL DATA DENGAN VERIFIKASI ULANG EMAIL & PASSWORD
+    // ==========================================
+    window.openResetModal = function () {
+      document.getElementById("resetEmail").value = "";
+      document.getElementById("resetPassword").value = "";
+      document.getElementById("resetErrText").innerText = "";
+      document.getElementById("resetProgressText").innerText = "";
+      document.getElementById("resetModal").style.display = "flex";
+    };
+
+    window.closeResetModal = function () {
+      document.getElementById("resetModal").style.display = "none";
+    };
+
+    async function deleteEntireCollection(colName, statusEl) {
+      const snap = await getDocs(collection(db, colName));
+      if (snap.empty) return;
+
+      const docs = snap.docs;
+      const CHUNK_SIZE = 450;
+      for (let i = 0; i < docs.length; i += CHUNK_SIZE) {
+        const chunk = docs.slice(i, i + CHUNK_SIZE);
+        const batch = writeBatch(db);
+        chunk.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+        statusEl.innerText = `Menghapus ${colName}: ${Math.min(i + CHUNK_SIZE, docs.length)} / ${docs.length}...`;
+      }
+    }
+
+    document.getElementById("resetConfirmForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const user = auth.currentUser;
+      if (!user) return;
+
+      const emailInput = document.getElementById("resetEmail").value.trim();
+      const passInput = document.getElementById("resetPassword").value;
+      const errEl = document.getElementById("resetErrText");
+      const progEl = document.getElementById("resetProgressText");
+      const btnConfirm = document.getElementById("btnConfirmReset");
+      const btnCancel = document.getElementById("btnCancelReset");
+
+      errEl.innerText = "";
+      progEl.innerText = "Memverifikasi kredensial admin...";
+      btnConfirm.disabled = true;
+      btnCancel.disabled = true;
+
+      try {
+        // Wajib cocokkan ulang Email & Password ke Firebase Auth
+        const credential = EmailAuthProvider.credential(emailInput, passInput);
+        await reauthenticateWithCredential(user, credential);
+
+        // Hapus seluruh koleksi data acara
+        await deleteEntireCollection("winners", progEl);
+        await deleteEntireCollection("pesertaHadir", progEl);
+        await deleteEntireCollection("batches", progEl);
+        await deleteEntireCollection("masterKaryawan", progEl);
+
+        // Kembalikan layar live ke IDLE
+        progEl.innerText = "Mereset layar utama ke Standby...";
+        await setDoc(doc(db, "liveStatus", "current"), {
+          status: "IDLE",
+          batchName: "",
+          startTime: 0,
+          intervalMs: 3000,
+          items: []
+        });
+
+        await loadAllData();
+        closeResetModal();
+        alert("Seluruh data berhasil di-reset. Sistem siap untuk acara baru!");
+      } catch (err) {
+        progEl.innerText = "";
+        errEl.innerText = "Verifikasi gagal: Email atau password admin tidak sesuai.";
+      } finally {
+        btnConfirm.disabled = false;
+        btnCancel.disabled = false;
+      }
+    });
+
+    // ==========================================
+    // REALTIME LISTENERS & MUAT DATA
+    // ==========================================
     function initRealtimeListeners() {
       onSnapshot(collection(db, "winners"), (snap) => {
         winnersMap.clear();
-        snap.forEach((d) => winnersMap.set(d.id, { id: d.id, ...d.data() }));
+        allBlockedNiks.clear();
+        snap.forEach((d) => {
+          allBlockedNiks.add(d.id);
+          winnersMap.set(d.id, { id: d.id, ...d.data() });
+        });
         updateSummaryCards();
         renderActiveBatchPanel();
         if (activeTab === "PEMENANG") renderTable();
@@ -547,7 +692,6 @@
       });
     }
 
-    // MUAT MASTER, KEHADIRAN, DAN INVENTARIS HADIAH
     window.loadAllData = async function () {
       const [masterSnap, hadirSnap, prizesSnap] = await Promise.all([
         getDocs(collection(db, "masterKaryawan")),
@@ -575,7 +719,7 @@
       const totalHadir = hadirMap.size;
       let aktifCount = 0;
       hadirMap.forEach((p) => {
-        if ((p.statusUndian || "AKTIF") === "AKTIF") aktifCount++;
+        if ((p.statusUndian || "AKTIF") === "AKTIF" && !allBlockedNiks.has(p.nik)) aktifCount++;
       });
       const pct = totalMaster > 0 ? ((totalHadir / totalMaster) * 100).toFixed(1) : 0;
 
@@ -627,114 +771,137 @@
     }
 
     // ==========================================
-    // 1. LOGIKA PENGUNDIAN BATCH (3 DETIK/HADIAH)
+    // 1. LOGIKA PENGUNDIAN BATCH (ANTI-DOUBLE WIN)
     // ==========================================
     window.startBatchDraw = async function () {
+      if (isDrawingLock) return;
+
+      if (currentLiveStatus && currentLiveStatus.status === "DRAWING") {
+        const totalDur = (currentLiveStatus.items?.length || 0) * (currentLiveStatus.intervalMs || 3000);
+        if (Date.now() - currentLiveStatus.startTime < totalDur) {
+          return alert("Tunggu sesi undian yang sedang berjalan selesai terlebih dahulu!");
+        }
+      }
+
       const selectedBatch = document.getElementById("batchSelect").value;
       if (!selectedBatch) return alert("Pilih nama Batch terlebih dahulu!");
 
-      // Ambil semua slot hadiah TERSEDIA pada batch tersebut
-      const availablePrizes = prizesList.filter(
-        (p) => p.batch === selectedBatch && p.status === "TERSEDIA"
-      );
-      if (availablePrizes.length === 0) {
-        return alert("Tidak ada stok hadiah tersedia di batch ini.");
-      }
+      isDrawingLock = true;
+      const btnStart = document.getElementById("btnStartDraw");
+      btnStart.disabled = true;
 
-      // Ambil kandidat peserta yang hadir & statusnya AKTIF (belum pernah menang & tidak gugur)
-      const candidates = [];
-      hadirMap.forEach((emp) => {
-        if ((emp.statusUndian || "AKTIF") === "AKTIF" && !winnersMap.has(emp.nik)) {
-          candidates.push(emp);
+      try {
+        const [prizesSnap, hadirSnap, winnersSnap] = await Promise.all([
+          getDocs(collection(db, "batches")),
+          getDocs(collection(db, "pesertaHadir")),
+          getDocs(collection(db, "winners"))
+        ]);
+
+        const serverBlockedNiks = new Set();
+        winnersSnap.forEach((d) => serverBlockedNiks.add(d.id));
+
+        const availablePrizes = [];
+        prizesSnap.forEach((d) => {
+          const p = { id: d.id, ...d.data() };
+          if (p.batch === selectedBatch && p.status === "TERSEDIA") {
+            availablePrizes.push(p);
+          }
+        });
+
+        if (availablePrizes.length === 0) {
+          alert("Tidak ada stok hadiah tersedia di batch ini.");
+          return;
         }
-      });
 
-      if (candidates.length < availablePrizes.length) {
-        return alert(`Jumlah peserta aktif (${candidates.length}) lebih sedikit dari jumlah hadiah (${availablePrizes.length})!`);
+        const candidates = [];
+        const uniqueNikCheck = new Set();
+        hadirSnap.forEach((d) => {
+          const emp = { nik: d.id, ...d.data() };
+          if (
+            (emp.statusUndian || "AKTIF") === "AKTIF" &&
+            !serverBlockedNiks.has(emp.nik) &&
+            !uniqueNikCheck.has(emp.nik)
+          ) {
+            uniqueNikCheck.add(emp.nik);
+            candidates.push(emp);
+          }
+        });
+
+        if (candidates.length < availablePrizes.length) {
+          alert(`Jumlah peserta aktif (${candidates.length}) lebih sedikit dari jumlah hadiah (${availablePrizes.length})!`);
+          return;
+        }
+
+        const konfirmasi = confirm(
+          `Mulai undian untuk "${selectedBatch}" sebanyak ${availablePrizes.length} hadiah?\nTotal durasi pengundian: ${availablePrizes.length * 3} detik.`
+        );
+        if (!konfirmasi) return;
+
+        for (let i = candidates.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        }
+
+        const startTime = Date.now();
+        const intervalMs = 3000;
+        const batchWrite = writeBatch(db);
+        const liveItems = [];
+
+        availablePrizes.forEach((prize, idx) => {
+          const winner = candidates[idx];
+          const revealAt = startTime + (idx + 1) * intervalMs;
+
+          liveItems.push({
+            prizeId: prize.id,
+            hadiah: prize.hadiah,
+            gambar: prize.gambar || "assets/hadiah-default.png",
+            nik: winner.nik,
+            nama: winner.nama,
+            divisi: winner.divisi,
+            isGugur: false
+          });
+
+          batchWrite.set(doc(db, "winners", winner.nik), {
+            nik: winner.nik,
+            nama: winner.nama,
+            divisi: winner.divisi,
+            batch: selectedBatch,
+            hadiah: prize.hadiah,
+            gambar: prize.gambar || "assets/hadiah-default.png",
+            prizeId: prize.id,
+            status: "SAH",
+            claimed: false,
+            waktuKlaim: "",
+            drawnAt: revealAt
+          });
+
+          batchWrite.update(doc(db, "pesertaHadir", winner.nik), { statusUndian: "MENANG" });
+          batchWrite.update(doc(db, "batches", prize.id), {
+            status: "TERUNDI",
+            winnerNik: winner.nik,
+            winnerNama: winner.nama
+          });
+        });
+
+        batchWrite.set(doc(db, "liveStatus", "current"), {
+          status: "DRAWING",
+          batchName: selectedBatch,
+          startTime: startTime,
+          intervalMs: intervalMs,
+          items: liveItems
+        });
+
+        await batchWrite.commit();
+        await loadAllData();
+      } finally {
+        isDrawingLock = false;
+        btnStart.disabled = false;
       }
-
-      const konfirmasi = confirm(
-        `Mulai undian untuk "${selectedBatch}" sebanyak ${availablePrizes.length} hadiah?\nTotal durasi pengundian: ${availablePrizes.length * 3} detik.`
-      );
-      if (!konfirmasi) return;
-
-      // Acak kandidat menggunakan Fisher-Yates Shuffle
-      for (let i = candidates.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
-      }
-
-      const startTime = Date.now();
-      const intervalMs = 3000;
-      const batchWrite = writeBatch(db);
-      const liveItems = [];
-
-      availablePrizes.forEach((prize, idx) => {
-        const winner = candidates[idx];
-        const revealAt = startTime + (idx + 1) * intervalMs;
-
-        liveItems.push({
-          prizeId: prize.id,
-          hadiah: prize.hadiah,
-          gambar: prize.gambar || "assets/hadiah-default.png",
-          nik: winner.nik,
-          nama: winner.nama,
-          divisi: winner.divisi,
-          isGugur: false
-        });
-
-        // 1. Simpan ke koleksi winners
-        batchWrite.set(doc(db, "winners", winner.nik), {
-          nik: winner.nik,
-          nama: winner.nama,
-          divisi: winner.divisi,
-          batch: selectedBatch,
-          hadiah: prize.hadiah,
-          gambar: prize.gambar || "assets/hadiah-default.png",
-          prizeId: prize.id,
-          status: "SAH", // SAH | GUGUR
-          claimed: false,
-          waktuKlaim: "",
-          drawnAt: revealAt
-        });
-
-        // 2. Tandai pesertaHadir sebagai MENANG
-        batchWrite.update(doc(db, "pesertaHadir", winner.nik), {
-          statusUndian: "MENANG"
-        });
-        winner.statusUndian = "MENANG";
-
-        // 3. Tandai item hadiah di batches sebagai TERUNDI
-        batchWrite.update(doc(db, "batches", prize.id), {
-          status: "TERUNDI",
-          winnerNik: winner.nik,
-          winnerNama: winner.nama
-        });
-        prize.status = "TERUNDI";
-        prize.winnerNik = winner.nik;
-        prize.winnerNama = winner.nama;
-      });
-
-      // 4. Update 1 dokumen liveStatus/current agar 4.000 HP langsung memutar animasi 3 detik/hadiah
-      batchWrite.set(doc(db, "liveStatus", "current"), {
-        status: "DRAWING",
-        batchName: selectedBatch,
-        startTime: startTime,
-        intervalMs: intervalMs,
-        items: liveItems
-      });
-
-      await batchWrite.commit();
-      populateBatchDropdown();
-      updateSummaryCards();
-      renderTable();
     };
 
     window.forceCompleteDraw = async function () {
       if (!currentLiveStatus) return;
-      await updateDoc(doc(db, "liveStatus", "current"), {
-        status: "COMPLETED"
-      });
+      await updateDoc(doc(db, "liveStatus", "current"), { status: "COMPLETED" });
     };
 
     window.resetStageToIdle = async function () {
@@ -764,19 +931,14 @@
 
       const batchWrite = writeBatch(db);
 
-      // 1. Ubah status di winners menjadi GUGUR
       batchWrite.update(doc(db, "winners", nik), {
         status: "GUGUR",
         gugurAt: new Date().toLocaleTimeString("id-ID", { hour12: false })
       });
 
-      // 2. Ubah status di pesertaHadir menjadi GUGUR agar tidak ikut undian lagi
-      batchWrite.update(doc(db, "pesertaHadir", nik), {
-        statusUndian: "GUGUR"
-      });
+      batchWrite.update(doc(db, "pesertaHadir", nik), { statusUndian: "GUGUR" });
       if (hadirMap.has(nik)) hadirMap.get(nik).statusUndian = "GUGUR";
 
-      // 3. Kembalikan item hadiah ke stok TERSEDIA di dalam "Batch Tambahan"
       if (win.prizeId) {
         batchWrite.update(doc(db, "batches", win.prizeId), {
           batch: "Batch Tambahan",
@@ -793,14 +955,11 @@
         }
       }
 
-      // 4. Tandai gugur pada panggung aktif jika sedang tampil
       if (currentLiveStatus && Array.isArray(currentLiveStatus.items)) {
         const updatedItems = currentLiveStatus.items.map((it) =>
           it.nik === nik ? { ...it, isGugur: true } : it
         );
-        batchWrite.update(doc(db, "liveStatus", "current"), {
-          items: updatedItems
-        });
+        batchWrite.update(doc(db, "liveStatus", "current"), { items: updatedItems });
       }
 
       await batchWrite.commit();
@@ -916,7 +1075,6 @@
       label.innerText = "";
     }
 
-    // A. UPLOAD MASTER KARYAWAN
     window.uploadMasterExcel = async function () {
       const file = document.getElementById("fileMaster").files[0];
       if (!file) return alert("Pilih file Excel Master Karyawan dulu!");
@@ -946,7 +1104,6 @@
       await loadAllData();
     };
 
-    // B. UPLOAD DAFTAR HADIAH & BATCH
     window.uploadHadiahExcel = async function () {
       const file = document.getElementById("fileHadiah").files[0];
       if (!file) return alert("Pilih file Excel Daftar Hadiah dulu!");
@@ -988,7 +1145,6 @@
       await loadAllData();
     };
 
-    // C. UPLOAD BACKUP KEHADIRAN (SUSULAN / TANPA SCAN)
     window.uploadBackupHadirExcel = async function () {
       const file = document.getElementById("fileBackupHadir").files[0];
       if (!file) return alert("Pilih file Excel Backup Kehadiran dulu!");
@@ -1007,15 +1163,13 @@
         const nik = String(r.NIK || r.nik || "").trim();
         if (!nik) return;
 
-        // 1. Cek apakah NIK terdaftar di Master Karyawan
         const emp = masterMap.get(nik);
         if (!emp) {
           skippedNotFound++;
           return;
         }
 
-        // 2. Cek apakah sudah tercatat hadir / menang / gugur (jangan ditimpa)
-        if (hadirMap.has(nik) || winnersMap.has(nik)) {
+        if (hadirMap.has(nik) || allBlockedNiks.has(nik)) {
           skippedDuplicate++;
           return;
         }
@@ -1253,7 +1407,6 @@
     window.exportBeritaAcaraExcel = function () {
       const wb = XLSX.utils.book_new();
 
-      // Sheet 1: Peserta Hadir
       const sheetHadirData = [];
       hadirMap.forEach((h) => {
         sheetHadirData.push({
@@ -1271,7 +1424,6 @@
         "Peserta_Hadir"
       );
 
-      // Sheet 2: Pemenang Sah & Sheet 3: Pemenang Gugur
       const sheetSahData = [];
       const sheetGugurData = [];
       winnersMap.forEach((w) => {
