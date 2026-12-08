@@ -16,6 +16,7 @@
       --gold: #fbbf24;
       --gold-glow: rgba(251, 191, 36, 0.3);
       --primary: #3b82f6;
+      --emerald: #10b981;
       --emerald-bg: linear-gradient(90deg, #064e3b 0%, #047857 100%);
       --emerald-border: #34d399;
       --danger: #ef4444;
@@ -103,11 +104,13 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      text-decoration: none;
       transition: 0.2s;
     }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-gold { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #090d16; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.35); }
     .btn-primary { background: var(--primary); color: white; }
+    .btn-emerald { background: var(--emerald); color: #042f2e; }
     .btn-danger { background: var(--danger); color: white; }
     .btn-outline { background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text-main); }
 
@@ -378,6 +381,8 @@
         <span class="live-dot"></span>
         <span>LIVE SYNC</span>
       </div>
+      <a href="scan.html" target="_blank" class="btn btn-emerald" id="btnHeaderScan" style="display:none;">📱 Pos Scan RFID</a>
+      <a href="admin.html" target="_blank" class="btn btn-outline" id="btnHeaderAdmin" style="display:none;">⚙️ Panel Admin</a>
       <button class="btn btn-outline" id="btnOpenLogin" onclick="openLoginModal()">🔑 Login Operator Panggung</button>
       <button class="btn btn-danger" id="btnOperatorLogout" style="display:none;" onclick="logoutOperator()">Keluar Operator</button>
     </div>
@@ -395,7 +400,7 @@
         <button class="btn btn-primary" id="btnLiveInstant" style="display:none;" onclick="forceCompleteLive()">⏭ Selesaikan Sekarang</button>
         <button class="btn btn-outline" onclick="setStandbyLive()">Standby</button>
       </div>
-      <div style="font-size:0.8rem; color:#93c5fd; font-weight:700;" id="operatorReadyInfo">
+      <div style="font-size:0.82rem; color:#93c5fd; font-weight:700;" id="operatorReadyInfo">
         Peserta Siap Diundi: -
       </div>
     </div>
@@ -404,7 +409,7 @@
     <div class="stage-banner">
       <div>
         <div class="stage-title" id="stageTitle">MENUNGGU SESI UNDIAN...</div>
-        <div class="stage-sub" id="stageSub">Pilih batch hadiah pada panel di atas untuk memulai pengundian live.</div>
+        <div class="stage-sub" id="stageSub">Pastikan ID Card sudah terdaftar di pos registrasi. Pemenang akan tampil otomatis.</div>
       </div>
       <div class="progress-box" id="progressBox">
         <div style="font-size:0.78rem; color:#fbbf24; font-weight:700; margin-bottom:5px;" id="progressText">Mengundi...</div>
@@ -483,7 +488,7 @@
   <div class="modal-backdrop" id="loginModal">
     <div class="modal-box">
       <h3>Login Operator Panggung</h3>
-      <p>Masuk dengan akun panitia untuk menampilkan tombol pilih batch & pengundian langsung di layar ini.</p>
+      <p>Masuk dengan akun panitia untuk menampilkan tombol pilih batch, pengundian langsung, dan akses Pos Scan.</p>
       <form id="operatorLoginForm">
         <input type="email" id="opEmail" required placeholder="Email panitia">
         <input type="password" id="opPass" required placeholder="Password">
@@ -507,11 +512,12 @@
     const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='14' fill='%231e293b'/><text x='50' y='62' font-size='46' text-anchor='middle'>🎁</text></svg>";
 
     let isOperator = false;
+    let isDrawingLock = false;
     let allWinnersMap = new Map();
+    let allBlockedNiks = new Set(); // Blokir permanen semua NIK yang pernah menang atau gugur
     let currentLiveDoc = null;
     let animTimer = null;
 
-    // Data khusus operator panggung (hanya dimuat jika login panitia)
     let opPrizesList = [];
     let opHadirMap = new Map();
 
@@ -549,6 +555,8 @@
     onAuthStateChanged(auth, async (user) => {
       isOperator = !!user;
       document.getElementById("liveOperatorBar").style.display = isOperator ? "flex" : "none";
+      document.getElementById("btnHeaderScan").style.display = isOperator ? "inline-flex" : "none";
+      document.getElementById("btnHeaderAdmin").style.display = isOperator ? "inline-flex" : "none";
       document.getElementById("btnOpenLogin").style.display = isOperator ? "none" : "inline-flex";
       document.getElementById("btnOperatorLogout").style.display = isOperator ? "inline-flex" : "none";
       document.getElementById("thOperatorAction").style.display = isOperator ? "table-cell" : "none";
@@ -597,98 +605,134 @@
 
       let aktifCount = 0;
       opHadirMap.forEach((emp) => {
-        if ((emp.statusUndian || "AKTIF") === "AKTIF" && !allWinnersMap.has(emp.nik)) aktifCount++;
+        if ((emp.statusUndian || "AKTIF") === "AKTIF" && !allBlockedNiks.has(emp.nik)) aktifCount++;
       });
       document.getElementById("operatorReadyInfo").innerText = `Peserta Siap Diundi: ${aktifCount.toLocaleString("id-ID")} Orang`;
     }
 
     // ==========================================
-    // 2. AKSI PENGUNDIAN & GUGURKAN DARI LAYAR LIVE
+    // 2. AKSI PENGUNDIAN (ANTI-DOUBLE WIN) & GUGURKAN
     // ==========================================
     window.startLiveBatchDraw = async function () {
-      if (!isOperator) return;
+      if (!isOperator || isDrawingLock) return;
+
+      if (currentLiveDoc && currentLiveDoc.status === "DRAWING") {
+        const totalDur = (currentLiveDoc.items?.length || 0) * (currentLiveDoc.intervalMs || 3000);
+        if (Date.now() - currentLiveDoc.startTime < totalDur) {
+          return alert("Tunggu sesi undian yang sedang berjalan selesai terlebih dahulu!");
+        }
+      }
+
       const selectedBatch = document.getElementById("liveBatchSelect").value;
       if (!selectedBatch) return alert("Pilih Batch Hadiah terlebih dahulu!");
 
-      // Refresh data hadir terbaru sebelum mengundi agar peserta yang baru tap RFID ikut masuk
-      await loadOperatorResources();
+      isDrawingLock = true;
+      const btnStart = document.getElementById("btnLiveStart");
+      btnStart.disabled = true;
 
-      const availablePrizes = opPrizesList.filter(
-        (p) => p.batch === selectedBatch && p.status === "TERSEDIA"
-      );
-      if (availablePrizes.length === 0) return alert("Stok hadiah di batch ini sudah habis.");
+      try {
+        const [prizesSnap, hadirSnap, winnersSnap] = await Promise.all([
+          getDocs(collection(db, "batches")),
+          getDocs(collection(db, "pesertaHadir")),
+          getDocs(collection(db, "winners"))
+        ]);
 
-      const candidates = [];
-      opHadirMap.forEach((emp) => {
-        if ((emp.statusUndian || "AKTIF") === "AKTIF" && !allWinnersMap.has(emp.nik)) {
-          candidates.push(emp);
+        const serverBlockedNiks = new Set();
+        winnersSnap.forEach((d) => serverBlockedNiks.add(d.id));
+
+        const availablePrizes = [];
+        prizesSnap.forEach((d) => {
+          const p = { id: d.id, ...d.data() };
+          if (p.batch === selectedBatch && p.status === "TERSEDIA") {
+            availablePrizes.push(p);
+          }
+        });
+
+        if (availablePrizes.length === 0) {
+          alert("Stok hadiah di batch ini sudah habis.");
+          return;
         }
-      });
 
-      if (candidates.length < availablePrizes.length) {
-        return alert(`Peserta aktif (${candidates.length}) kurang dari jumlah hadiah (${availablePrizes.length})!`);
+        const candidates = [];
+        const uniqueNikCheck = new Set();
+        hadirSnap.forEach((d) => {
+          const emp = { nik: d.id, ...d.data() };
+          if (
+            (emp.statusUndian || "AKTIF") === "AKTIF" &&
+            !serverBlockedNiks.has(emp.nik) &&
+            !uniqueNikCheck.has(emp.nik)
+          ) {
+            uniqueNikCheck.add(emp.nik);
+            candidates.push(emp);
+          }
+        });
+
+        if (candidates.length < availablePrizes.length) {
+          alert(`Peserta aktif (${candidates.length}) kurang dari jumlah hadiah (${availablePrizes.length})!`);
+          return;
+        }
+
+        // Fisher-Yates Shuffle
+        for (let i = candidates.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        }
+
+        const startTime = Date.now();
+        const intervalMs = 3000;
+        const batchWrite = writeBatch(db);
+        const liveItems = [];
+
+        availablePrizes.forEach((prize, idx) => {
+          const winner = candidates[idx];
+          const revealAt = startTime + (idx + 1) * intervalMs;
+
+          liveItems.push({
+            prizeId: prize.id,
+            hadiah: prize.hadiah,
+            gambar: prize.gambar || DEFAULT_IMG,
+            nik: winner.nik,
+            nama: winner.nama,
+            divisi: winner.divisi,
+            isGugur: false
+          });
+
+          batchWrite.set(doc(db, "winners", winner.nik), {
+            nik: winner.nik,
+            nama: winner.nama,
+            divisi: winner.divisi,
+            batch: selectedBatch,
+            hadiah: prize.hadiah,
+            gambar: prize.gambar || DEFAULT_IMG,
+            prizeId: prize.id,
+            status: "SAH",
+            claimed: false,
+            waktuKlaim: "",
+            drawnAt: revealAt
+          });
+
+          batchWrite.update(doc(db, "pesertaHadir", winner.nik), { statusUndian: "MENANG" });
+          batchWrite.update(doc(db, "batches", prize.id), {
+            status: "TERUNDI",
+            winnerNik: winner.nik,
+            winnerNama: winner.nama
+          });
+        });
+
+        batchWrite.set(doc(db, "liveStatus", "current"), {
+          status: "DRAWING",
+          batchName: selectedBatch,
+          startTime: startTime,
+          intervalMs: intervalMs,
+          items: liveItems
+        });
+
+        await batchWrite.commit();
+        await loadOperatorResources();
+      } finally {
+        isDrawingLock = false;
+        btnStart.disabled = false;
       }
-
-      // Acak Fisher-Yates
-      for (let i = candidates.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
-      }
-
-      const startTime = Date.now();
-      const intervalMs = 3000;
-      const batchWrite = writeBatch(db);
-      const liveItems = [];
-
-      availablePrizes.forEach((prize, idx) => {
-        const winner = candidates[idx];
-        const revealAt = startTime + (idx + 1) * intervalMs;
-
-        liveItems.push({
-          prizeId: prize.id,
-          hadiah: prize.hadiah,
-          gambar: prize.gambar || DEFAULT_IMG,
-          nik: winner.nik,
-          nama: winner.nama,
-          divisi: winner.divisi,
-          isGugur: false
-        });
-
-        batchWrite.set(doc(db, "winners", winner.nik), {
-          nik: winner.nik,
-          nama: winner.nama,
-          divisi: winner.divisi,
-          batch: selectedBatch,
-          hadiah: prize.hadiah,
-          gambar: prize.gambar || DEFAULT_IMG,
-          prizeId: prize.id,
-          status: "SAH",
-          claimed: false,
-          waktuKlaim: "",
-          drawnAt: revealAt
-        });
-
-        batchWrite.update(doc(db, "pesertaHadir", winner.nik), { statusUndian: "MENANG" });
-        batchWrite.update(doc(db, "batches", prize.id), {
-          status: "TERUNDI",
-          winnerNik: winner.nik,
-          winnerNama: winner.nama
-        });
-
-        winner.statusUndian = "MENANG";
-        prize.status = "TERUNDI";
-      });
-
-      batchWrite.set(doc(db, "liveStatus", "current"), {
-        status: "DRAWING",
-        batchName: selectedBatch,
-        startTime: startTime,
-        intervalMs: intervalMs,
-        items: liveItems
-      });
-
-      await batchWrite.commit();
-      refreshOperatorDropdown();
     };
 
     window.forceCompleteLive = async function () {
@@ -752,10 +796,12 @@
 
     onSnapshot(query(collection(db, "winners"), orderBy("drawnAt", "desc")), (snapshot) => {
       allWinnersMap.clear();
+      allBlockedNiks.clear();
       const batches = new Set();
 
       snapshot.forEach((docSnap) => {
         const data = docSnap.data();
+        allBlockedNiks.add(data.nik);
         if (data.status === "SAH") {
           allWinnersMap.set(data.nik, data);
           if (data.batch) batches.add(data.batch);
