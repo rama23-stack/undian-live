@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pos Scan RFID - Registrasi & Verifikasi Hadiah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090e1a;
+      --bg-panel: #111827;
+      --border: rgba(255, 255, 255, 0.12);
+      --primary: #3b82f6;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* HEADER */
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand img {
+      height: 42px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .brand h1 { font-size: 1.15rem; font-weight: 800; }
+    .brand p { font-size: 0.78rem; color: var(--text-muted); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-pill {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .btn-logout {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    /* LOGIN BOX */
+    .login-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .login-card h2 { margin-bottom: 6px; font-size: 1.3rem; }
+    .login-card p { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.82rem; margin-bottom: 6px; color: var(--text-muted); }
+    .form-group input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #060913;
+      color: white;
+      font-size: 0.95rem;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: white;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    /* MAIN SCANNER AREA */
+    .main-area {
+      flex: 1;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 16px;
+      display: none;
+    }
+
+    /* MODE SWITCHER */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .mode-btn {
+      padding: 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .mode-btn.active-gate {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+    }
+
+    .mode-btn.active-claim {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+    }
+
+    /* INPUT SCAN BOX */
+    .scanner-box {
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .scanner-box h2 { font-size: 1.25rem; margin-bottom: 6px; }
+    .scanner-box p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px; }
+
+    .rfid-input-wrap {
+      display: flex;
+      gap: 10px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    #rfidInput {
+      flex: 1;
+      padding: 14px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.2rem;
+      font-weight: 700;
+      text-align: center;
+      border-radius: 12px;
+      border: 2px solid var(--primary);
+      background: #050811;
+      color: #fff;
+      outline: none;
+    }
+
+    #rfidInput:focus {
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.25);
+    }
+
+    .btn-submit-scan {
+      padding: 0 20px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: white;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* HASIL FEEDBACK BESAR */
+    .result-banner {
+      border-radius: 18px;
+      padding: 28px 20px;
+      text-align: center;
+      border: 2px solid var(--border);
+      background: var(--bg-panel);
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+    }
+
+    .result-banner.status-success {
+      background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+      border-color: #34d399;
+    }
+
+    .result-banner.status-warn {
+      background: linear-gradient(135deg, #78350f 0%, #b45309 100%);
+      border-color: #fbbf24;
+    }
+
+    .result-banner.status-error {
+      background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%);
+      border-color: #f87171;
+    }
+
+    .res-badge {
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.3);
+      margin-bottom: 12px;
+      letter-spacing: 0.6px;
+    }
+
+    .res-nik {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .res-nama {
+      font-size: 1.85rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .res-divisi {
+      font-size: 0.95rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 5px 14px;
+      border-radius: 999px;
+    }
+
+    .res-prize-highlight {
+      margin-top: 14px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      background: #ffffff;
+      color: #064e3b;
+      padding: 8px 18px;
+      border-radius: 10px;
+    }
+
+    /* LOG SCAN TERAKHIR DI POS INI */
+    .recent-logs {
+      margin-top: 22px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .recent-logs h3 { font-size: 0.95rem; margin-bottom: 10px; color: var(--text-muted); }
+    .log-list { list-style: none; font-size: 0.85rem; }
+    .log-list li {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .log-list li:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <img src="assets/logo.png" alt="Logo" onerror="this.style.display='none'">
+      <div>
+        <h1>POS SCAN RFID</h1>
+        <p id="userEmailLabel">Belum Login</p>
+      </div>
+    </div>
+    <div class="header-actions" id="headerActions" style="display:none;">
+      <div class="stat-pill">Total Hadir: <span id="liveHadirCount">-</span></div>
+      <button class="btn-logout" id="btnLogout">Keluar</button>
+    </div>
+  </header>
+
+  <!-- FORM LOGIN PANITIA -->
+  <div class="login-wrapper" id="loginSection">
+    <div class="login-card">
+      <h2>Login Petugas Scan</h2>
+      <p>Gunakan akun panitia yang terdaftar di Firebase Authentication.</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Email Panitia</label>
+          <input type="email" id="loginEmail" required placeholder="panitia@acara.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn-primary">Masuk ke Pos Scan</button>
+        <p id="loginError" style="color:#f87171; margin-top:10px; font-size:0.82rem;"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- AREA SCANNER UTAMA -->
+  <div class="main-area" id="scannerSection">
+    <div class="mode-tabs">
+      <button class="mode-btn active-gate" id="btnModeGate" onclick="setMode('GATE')">
+        1. REGISTRASI MASUK (GATE-IN)
+      </button>
+      <button class="mode-btn" id="btnModeClaim" onclick="setMode('CLAIM')">
+        2. VERIFIKASI AMBIL HADIAH
+      </button>
+    </div>
+
+    <div class="scanner-box" id="scannerBox">
+      <h2 id="modeTitle">MODE REGISTRASI KEHADIRAN (GATE-IN)</h2>
+      <p id="modeDesc">Tempelkan ID Card pada RFID Reader untuk mencatat kehadiran peserta undian.</p>
+      <form id="scanForm" class="rfid-input-wrap">
+        <input type="text" id="rfidInput" placeholder="Tap Kartu RFID / Ketik NIK..." autocomplete="off" autofocus>
+        <button type="submit" class="btn-submit-scan">PROSES</button>
+      </form>
+    </div>
+
+    <div class="result-banner" id="resultBanner">
+      <div class="res-badge">SIAP MEMINDAI</div>
+      <div class="res-nama" style="font-size:1.3rem; color:#94a3b8;">Menunggu kartu RFID ditempelkan...</div>
+    </div>
+
+    <div class="recent-logs">
+      <h3>Riwayat Aktivitas Pos Ini (10 Terakhir)</h3>
+      <ul class="log-list" id="localLogList">
+        <li style="color:#64748b;">Belum ada aktivitas scan pada sesi ini.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db, auth } from "./firebase-config.js";
+    import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, getCountFromServer, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    let currentMode = "GATE"; // 'GATE' atau 'CLAIM'
+    let isProcessing = false;
+    const rfidInput = document.getElementById("rfidInput");
+
+    // Efek suara beep tanpa file eksternal (Web Audio API)
+    function playBeep(type) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === "SUCCESS") {
+          osc.frequency.value = 880;
+          osc.type = "sine";
+          gain.gain.setValueAtTime(0.2, ctx.currentTime);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.16);
+        } else if (type === "WARN") {
+          osc.frequency.value = 440;
+          osc.type = "triangle";
+          gain.gain.setValueAtTime(0.2, ctx.currentTime);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.25);
+        } else {
+          osc.frequency.value = 200;
+          osc.type = "sawtooth";
+          gain.gain.setValueAtTime(0.25, ctx.currentTime);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.35);
+        }
+      } catch (e) {}
+    }
+
+    // AUTH STATE
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById("loginSection").style.display = "none";
+        document.getElementById("scannerSection").style.display = "block";
+        document.getElementById("headerActions").style.display = "flex";
+        document.getElementById("userEmailLabel").innerText = user.email;
+        refreshHadirCounter();
+        rfidInput.focus();
+      } else {
+        document.getElementById("loginSection").style.display = "flex";
+        document.getElementById("scannerSection").style.display = "none";
+        document.getElementById("headerActions").style.display = "none";
+        document.getElementById("userEmailLabel").innerText = "Belum Login";
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPassword").value;
+      const errEl = document.getElementById("loginError");
+      errEl.innerText = "";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        errEl.innerText = "Login gagal: Periksa kembali email dan password panitia.";
+      }
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", () => signOut(auth));
+
+    // Jaga agar kursor selalu fokus di kotak input RFID
+    document.addEventListener("click", (e) => {
+      if (auth.currentUser && e.target.tagName !== "BUTTON" && e.target.tagName !== "INPUT") {
+        rfidInput.focus();
+      }
+    });
+
+    // SWITCH MODE
+    window.setMode = function (mode) {
+      currentMode = mode;
+      const btnGate = document.getElementById("btnModeGate");
+      const btnClaim = document.getElementById("btnModeClaim");
+      const title = document.getElementById("modeTitle");
+      const desc = document.getElementById("modeDesc");
+
+      if (mode === "GATE") {
+        btnGate.className = "mode-btn active-gate";
+        btnClaim.className = "mode-btn";
+        title.innerText = "MODE REGISTRASI KEHADIRAN (GATE-IN)";
+        desc.innerText = "Tempelkan ID Card pada RFID Reader untuk mencatat kehadiran peserta undian.";
+        rfidInput.style.borderColor = "#3b82f6";
+      } else {
+        btnGate.className = "mode-btn";
+        btnClaim.className = "mode-btn active-claim";
+        title.innerText = "MODE VERIFIKASI PENGAMBILAN HADIAH";
+        desc.innerText = "Tempelkan ID Card pemenang untuk konfirmasi serah terima & blok hijau di layar.";
+        rfidInput.style.borderColor = "#10b981";
+      }
+
+      resetBanner();
+      rfidInput.value = "";
+      rfidInput.focus();
+    };
+
+    function resetBanner() {
+      const banner = document.getElementById("resultBanner");
+      banner.className = "result-banner";
+      banner.innerHTML = `
+        <div class="res-badge">SIAP MEMINDAI</div>
+        <div class="res-nama" style="font-size:1.3rem; color:#94a3b8;">Menunggu kartu RFID ditempelkan...</div>
+      `;
+    }
+
+    function showBanner(type, badgeText, nik, nama, divisi, extraPrize = "") {
+      const banner = document.getElementById("resultBanner");
+      banner.className = `result-banner status-${type}`;
+      banner.innerHTML = `
+        <div class="res-badge">${badgeText}</div>
+        ${nik ? `<div class="res-nik">NIK: ${nik}</div>` : ""}
+        <div class="res-nama">${nama}</div>
+        ${divisi ? `<div class="res-divisi">DIVISI: ${divisi}</div>` : ""}
+        ${extraPrize ? `<div class="res-prize-highlight">🎁 ${extraPrize}</div>` : ""}
+      `;
+    }
+
+    function addLocalLog(text, color) {
+      const ul = document.getElementById("localLogList");
+      if (ul.children.length === 1 && ul.children[0].innerText.includes("Belum ada")) {
+        ul.innerHTML = "";
+      }
+      const timeStr = new Date().toLocaleTimeString("id-ID", { hour12: false });
+      const li = document.createElement("li");
+      li.innerHTML = `<span style="color:${color}; font-weight:600;">${text}</span><span style="color:#64748b;">${timeStr}</span>`;
+      ul.prepend(li);
+      if (ul.children.length > 10) ul.removeChild(ul.lastChild);
+    }
+
+    async function refreshHadirCounter() {
+      try {
+        const snap = await getCountFromServer(collection(db, "pesertaHadir"));
+        document.getElementById("liveHadirCount").innerText = snap.data().count.toLocaleString("id-ID");
+      } catch (e) {}
+    }
+
+    // Cari data karyawan di masterKaryawan berdasarkan NIK (Doc ID) ATAU field rfidUid
+    async function findEmployeeByScanCode(code) {
+      // 1. Cek langsung sebagai NIK (Document ID)
+      const directSnap = await getDoc(doc(db, "masterKaryawan", code));
+      if (directSnap.exists()) {
+        return { nik: directSnap.id, ...directSnap.data() };
+      }
+
+      // 2. Jika kartu mengeluarkan UID fisik berbeda dari NIK, cari di field rfidUid
+      const q = query(collection(db, "masterKaryawan"), where("rfidUid", "==", code));
+      const querySnap = await getDocs(q);
+      if (!querySnap.empty) {
+        const first = querySnap.docs[0];
+        return { nik: first.id, ...first.data() };
+      }
+
+      return null;
+    }
+
+    // PROSES SUBMIT SCAN
+    document.getElementById("scanForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isProcessing) return;
+
+      const rawCode = rfidInput.value.trim();
+      rfidInput.value = "";
+      rfidInput.focus();
+
+      if (!rawCode) return;
+      isProcessing = true;
+
+      try {
+        // Langkah 1: Cocokkan kode kartu dengan Master Karyawan
+        const emp = await findEmployeeByScanCode(rawCode);
+        if (!emp) {
+          playBeep("ERROR");
+          showBanner("error", "KARTU TIDAK DIKENAL", rawCode, "Data Tidak Ditemukan di Master Karyawan", "Hubungi Panitia Admin");
+          addLocalLog(`[GAGAL] Kode ${rawCode} tidak terdaftar`, "#f87171");
+          isProcessing = false;
+          return;
+        }
+
+        if (currentMode === "GATE") {
+          await handleGateIn(emp);
+        } else {
+          await handlePrizeClaim(emp);
+        }
+      } catch (err) {
+        console.error(err);
+        playBeep("ERROR");
+        showBanner("error", "GANGGUAN KONEKSI", "", "Gagal Memproses Data", err.message);
+      } finally {
+        isProcessing = false;
+        rfidInput.focus();
+      }
+    });
+
+    // HANDLER 1: GATE-IN KEHADIRAN
+    async function handleGateIn(emp) {
+      const hadirRef = doc(db, "pesertaHadir", emp.nik);
+      const hadirSnap = await getDoc(hadirRef);
+
+      if (hadirSnap.exists()) {
+        const existing = hadirSnap.data();
+        playBeep("WARN");
+        showBanner(
+          "warn",
+          `SUDAH TERDAFTAR HADIR (${existing.waktuScan || "-"})`,
+          emp.nik,
+          emp.nama,
+          emp.divisi
+        );
+        addLocalLog(`[DUPLIKAT] ${emp.nik} - ${emp.nama} sudah scan sebelumnya`, "#fbbf24");
+        return;
+      }
+
+      const jamSekarang = new Date().toLocaleTimeString("id-ID", { hour12: false });
+      await setDoc(hadirRef, {
+        nik: emp.nik,
+        nama: emp.nama,
+        divisi: emp.divisi,
+        waktuScan: jamSekarang,
+        sumber: "SCAN_RFID",
+        statusUndian: "AKTIF", // AKTIF | MENANG | GUGUR
+        createdAt: serverTimestamp()
+      });
+
+      playBeep("SUCCESS");
+      showBanner("success", "✓ REGISTRASI BERHASIL", emp.nik, emp.nama, emp.divisi);
+      addLocalLog(`[HADIR] ${emp.nik} - ${emp.nama} (${emp.divisi})`, "#34d399");
+      refreshHadirCounter();
+    }
+
+    // HANDLER 2: VERIFIKASI PENGAMBILAN HADIAH (BLOK HIJAU)
+    async function handlePrizeClaim(emp) {
+      const winnerRef = doc(db, "winners", emp.nik);
+      const winnerSnap = await getDoc(winnerRef);
+
+      if (!winnerSnap.exists() || winnerSnap.data().status !== "SAH") {
+        playBeep("ERROR");
+        showBanner(
+          "error",
+          "BUKAN PEMENANG SAH",
+          emp.nik,
+          emp.nama,
+          emp.divisi,
+          "NIK ini tidak tercatat sebagai pemenang sah / status gugur"
+        );
+        addLocalLog(`[TOLAK KLAIM] ${emp.nik} - ${emp.nama} bukan pemenang sah`, "#f87171");
+        return;
+      }
+
+      const winData = winnerSnap.data();
+
+      if (winData.claimed === true) {
+        playBeep("WARN");
+        showBanner(
+          "warn",
+          `HADIAH SUDAH DIAMBIL (${winData.waktuKlaim || "-"})`,
+          emp.nik,
+          emp.nama,
+          emp.divisi,
+          `${winData.hadiah} (${winData.batch})`
+        );
+        addLocalLog(`[SUDAH DIAMBIL] ${emp.nik} - ${emp.nama} (${winData.hadiah})`, "#fbbf24");
+        return;
+      }
+
+      const jamKlaim = new Date().toLocaleTimeString("id-ID", { hour12: false });
+      await updateDoc(winnerRef, {
+        claimed: true,
+        waktuKlaim: jamKlaim,
+        verifiedBy: auth.currentUser ? auth.currentUser.email : "panitia"
+      });
+
+      playBeep("SUCCESS");
+      showBanner(
+        "success",
+        "✓ TERVERIFIKASI — SILAKAN SERAHKAN HADIAH",
+        emp.nik,
+        emp.nama,
+        emp.divisi,
+        `${winData.hadiah} (${winData.batch})`
+      );
+      addLocalLog(`[KLAIM SAH] ${emp.nik} - ${emp.nama} -> ${winData.hadiah}`, "#34d399");
+    }
+  </script>
+</body>
+</html>
