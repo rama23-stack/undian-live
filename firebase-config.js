@@ -5,12 +5,13 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-aut
 
 // GANTI DENGAN KODE firebaseConfig MILIK ANDA
 const firebaseConfig = {
-  apiKey: "PASTE_API_KEY_ANDA_DI_SINI",
-  authDomain: "PASTE_AUTH_DOMAIN_ANDA_DI_SINI",
-  projectId: "PASTE_PROJECT_ID_ANDA_DI_SINI",
-  storageBucket: "PASTE_STORAGE_BUCKET_ANDA_DI_SINI",
-  messagingSenderId: "PASTE_MESSAGING_SENDER_ID_ANDA_DI_SINI",
-  appId: "PASTE_APP_ID_ANDA_DI_SINI"
+  apiKey: "AIzaSyBGMTyCWN8drTOaRZJB-Fa6PA6Mi-JNVRU",
+  authDomain: "undian-rat-live.firebaseapp.com",
+  databaseURL: "https://undian-rat-live-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "undian-rat-live",
+  storageBucket: "undian-rat-live.firebasestorage.app",
+  messagingSenderId: "167937423196",
+  appId: "1:167937423196:web:99c4ea678be98f64c6b399"
 };
 
 const app = initializeApp(firebaseConfig);
