@@ -9,15 +9,16 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <style>
     :root {
-      --bg-dark: #070b19;
-      --bg-card: #10182f;
-      --bg-card-active: #162244;
-      --border-subtle: rgba(255, 255, 255, 0.12);
+      --bg-dark: #060a17;
+      --bg-panel: #0f172a;
+      --bg-row: #131d36;
+      --border: rgba(255, 255, 255, 0.12);
       --gold: #fbbf24;
-      --gold-glow: rgba(251, 191, 36, 0.35);
-      --emerald: #10b981;
-      --emerald-bg: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+      --gold-glow: rgba(251, 191, 36, 0.3);
+      --primary: #3b82f6;
+      --emerald-bg: linear-gradient(90deg, #064e3b 0%, #047857 100%);
       --emerald-border: #34d399;
+      --danger: #ef4444;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
     }
@@ -26,7 +27,7 @@
 
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      background: radial-gradient(circle at top, #131f42 0%, var(--bg-dark) 65%);
+      background: radial-gradient(circle at top, #132044 0%, var(--bg-dark) 70%);
       color: var(--text-main);
       min-height: 100vh;
       padding-bottom: 60px;
@@ -34,10 +35,10 @@
 
     /* HEADER */
     header {
-      background: rgba(16, 24, 47, 0.85);
+      background: rgba(15, 23, 42, 0.9);
       backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-subtle);
-      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
       position: sticky;
       top: 0;
       z-index: 50;
@@ -48,14 +49,9 @@
       gap: 12px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
+    .brand { display: flex; align-items: center; gap: 14px; }
     .brand img {
-      height: 48px;
+      height: 46px;
       width: auto;
       max-width: 140px;
       object-fit: contain;
@@ -63,20 +59,16 @@
       padding: 4px 8px;
       border-radius: 10px;
     }
-
-    .brand-text h1 {
+    .brand h1 {
       font-size: 1.25rem;
       font-weight: 800;
-      letter-spacing: 0.5px;
       background: linear-gradient(90deg, #fff, var(--gold));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
+    .brand p { font-size: 0.78rem; color: var(--text-muted); }
 
-    .brand-text p {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
     .live-badge {
       display: inline-flex;
@@ -85,273 +77,288 @@
       background: rgba(239, 68, 68, 0.15);
       border: 1px solid rgba(239, 68, 68, 0.4);
       color: #fca5a5;
-      padding: 6px 14px;
+      padding: 6px 13px;
       border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
+      font-size: 0.78rem;
+      font-weight: 800;
     }
-
     .live-dot {
-      width: 9px;
-      height: 9px;
-      background: #ef4444;
-      border-radius: 50%;
+      width: 8px; height: 8px; background: #ef4444; border-radius: 50%;
       animation: pulse 1.4s infinite;
     }
-
     @keyframes pulse {
       0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
       70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
       100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
     }
 
-    .container {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 24px 16px;
-    }
-
-    /* STAGE BANNER */
-    .stage-header {
-      text-align: center;
-      margin-bottom: 24px;
-      padding: 20px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 18px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
-    }
-
-    .stage-batch-title {
-      font-size: 1.6rem;
+    .btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: none;
+      font-family: inherit;
+      font-size: 0.85rem;
       font-weight: 800;
-      color: var(--gold);
-      text-transform: uppercase;
-      letter-spacing: 1px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
     }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-gold { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #090d16; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.35); }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-outline { background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text-main); }
 
-    .stage-sub {
-      color: var(--text-muted);
-      margin-top: 6px;
-      font-size: 0.95rem;
-    }
+    .container { max-width: 1380px; margin: 0 auto; padding: 22px 16px; }
 
-    .progress-wrap {
-      max-width: 480px;
-      margin: 14px auto 0;
-      display: none;
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 8px;
-      background: rgba(255,255,255,0.1);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--gold), #f59e0b);
-      transition: width 0.1s linear;
-    }
-
-    /* GRID KARTU PEMENANG */
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 18px;
-    }
-
-    .winner-card {
-      background: var(--bg-card);
-      border: 1.5px solid var(--border-subtle);
+    /* PANEL KONTROL UNDIAN LIVE (KHUSUS OPERATOR PANGGUNG YANG LOGIN) */
+    .live-operator-bar {
+      background: linear-gradient(135deg, #172554 0%, #0f172a 100%);
+      border: 2px solid rgba(59, 130, 246, 0.5);
       border-radius: 16px;
-      padding: 16px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    .operator-controls {
       display: flex;
       align-items: center;
-      gap: 16px;
-      position: relative;
-      overflow: hidden;
-      transition: all 0.35s ease;
-    }
-
-    /* State: Sedang Diundi */
-    .winner-card.spinning {
-      background: var(--bg-card-active);
-      border-color: var(--gold);
-      box-shadow: 0 0 25px var(--gold-glow);
-      transform: scale(1.02);
-    }
-
-    /* State: Terkunci / Menang */
-    .winner-card.revealed {
-      border-color: rgba(251, 191, 36, 0.55);
-      background: linear-gradient(145deg, #131d3b 0%, #0f172a 100%);
-    }
-
-    /* State: Sudah Tap Ambil Hadiah (BLOK HIJAU) */
-    .winner-card.claimed {
-      background: var(--emerald-bg) !important;
-      border-color: var(--emerald-border) !important;
-      box-shadow: 0 8px 25px rgba(16, 185, 129, 0.35);
-    }
-
-    /* State: Belum Giliran */
-    .winner-card.queued {
-      opacity: 0.45;
-      border-style: dashed;
-    }
-
-    .prize-img-box {
-      width: 96px;
-      height: 96px;
-      flex-shrink: 0;
-      background: rgba(255, 255, 255, 0.07);
-      border-radius: 12px;
-      padding: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-
-    .prize-img-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    .winner-info {
+      gap: 10px;
+      flex-wrap: wrap;
       flex: 1;
-      min-width: 0;
     }
 
-    .prize-label {
-      display: inline-block;
-      font-size: 0.78rem;
+    .operator-controls select {
+      background: #060a17;
+      border: 1.5px solid var(--gold);
+      color: white;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      min-width: 260px;
+    }
+
+    /* BANNER STATUS PANGGUNG */
+    .stage-banner {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .stage-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .stage-sub { font-size: 0.9rem; color: var(--text-muted); margin-top: 4px; }
+
+    .progress-box { width: 280px; display: none; }
+    .progress-track { width: 100%; height: 9px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), #f59e0b); transition: width 0.1s linear; }
+
+    /* TABEL LIST HORIZONTAL UTAMA */
+    .table-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+    }
+
+    .table-responsive { overflow-x: auto; }
+
+    table.draw-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    table.draw-table th {
+      background: #18233d;
+      padding: 14px 16px;
+      font-size: 0.82rem;
       font-weight: 800;
       text-transform: uppercase;
+      letter-spacing: 0.6px;
       color: var(--gold);
-      background: rgba(251, 191, 36, 0.14);
-      padding: 3px 10px;
-      border-radius: 6px;
-      margin-bottom: 8px;
-      letter-spacing: 0.4px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
     }
 
-    .winner-card.claimed .prize-label {
-      background: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
+    table.draw-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      vertical-align: middle;
     }
 
-    /* BARIS 1: NIK (BESAR) */
-    .info-nik {
+    /* BARIS STATE */
+    tr.row-spinning {
+      background: rgba(251, 191, 36, 0.14) !important;
+      box-shadow: inset 0 0 0 2px var(--gold);
+    }
+
+    tr.row-revealed {
+      background: var(--bg-row);
+    }
+
+    /* BLOK HIJAU KETIKA PEMENANG SUDAH TAP KLAIM */
+    tr.row-claimed {
+      background: var(--emerald-bg) !important;
+      box-shadow: inset 0 0 0 1.5px var(--emerald-border);
+    }
+
+    tr.row-queued {
+      opacity: 0.45;
+    }
+
+    tr.row-gugur {
+      opacity: 0.5;
+      background: rgba(239, 68, 68, 0.12) !important;
+    }
+
+    .col-no {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 1.2rem;
       font-weight: 800;
+      font-size: 1.05rem;
+      width: 60px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    tr.row-claimed .col-no { color: #ffffff; }
+
+    .col-nik {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 1.08rem;
+      white-space: nowrap;
       color: #e2e8f0;
-      letter-spacing: 0.5px;
-      margin-bottom: 2px;
     }
 
-    /* BARIS 2: NAMA (BESAR / UTAMA) */
-    .info-nama {
-      font-size: 1.38rem;
+    .col-nama {
       font-weight: 800;
+      font-size: 1.15rem;
       color: #ffffff;
-      line-height: 1.2;
-      margin-bottom: 8px;
-      word-break: break-word;
     }
 
-    /* BARIS 3: BADGE DIVISI */
-    .info-divisi {
+    .badge-divisi {
       display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
       font-size: 0.8rem;
       font-weight: 700;
       background: rgba(56, 189, 248, 0.16);
       color: #7dd3fc;
       border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 4px 10px;
-      border-radius: 999px;
+      white-space: nowrap;
+    }
+    tr.row-claimed .badge-divisi {
+      background: rgba(255,255,255,0.2);
+      color: #ffffff;
+      border-color: rgba(255,255,255,0.45);
     }
 
-    .winner-card.claimed .info-divisi {
-      background: rgba(255, 255, 255, 0.18);
-      color: #ecfdf5;
-      border-color: rgba(255, 255, 255, 0.4);
+    .col-hadiah {
+      font-weight: 800;
+      font-size: 1.02rem;
+      color: var(--gold);
     }
+    tr.row-claimed .col-hadiah { color: #ffffff; }
 
-    .claim-stamp {
-      margin-top: 8px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    .claim-pill {
+      display: inline-block;
+      margin-top: 4px;
       background: #ffffff;
       color: #065f46;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 800;
-      padding: 4px 10px;
+      padding: 2px 8px;
       border-radius: 6px;
       text-transform: uppercase;
     }
 
-    /* SECTION RIWAYAT & PENCARIAN */
-    .history-section {
-      margin-top: 42px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 18px;
-      padding: 20px;
+    .prize-thumb {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: block;
     }
 
-    .history-top {
+    /* RIWAYAT SELURUH PEMENANG */
+    .history-section { margin-top: 36px; }
+    .history-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
+    .history-header h2 { font-size: 1.2rem; font-weight: 800; }
 
-    .history-top h2 {
-      font-size: 1.2rem;
-      font-weight: 800;
-    }
-
-    .filter-controls {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      width: 100%;
-      max-width: 560px;
-    }
-
-    .filter-controls input, .filter-controls select {
-      background: #090f22;
-      border: 1px solid var(--border-subtle);
+    .search-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+    .search-bar input, .search-bar select {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
       color: white;
-      padding: 10px 14px;
+      padding: 9px 14px;
       border-radius: 10px;
       font-family: inherit;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
+    .search-bar input { min-width: 240px; }
 
-    .filter-controls input { flex: 1; min-width: 200px; }
-
-    .empty-state {
-      text-align: center;
-      padding: 40px 20px;
-      color: var(--text-muted);
+    /* MODAL LOGIN OPERATOR PANGGUNG */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
     }
-
-    @media (max-width: 600px) {
-      .cards-grid { grid-template-columns: 1fr; }
-      .prize-img-box { width: 80px; height: 80px; }
-      .info-nik { font-size: 1.05rem; }
-      .info-nama { font-size: 1.2rem; }
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 380px;
+    }
+    .modal-box h3 { margin-bottom: 6px; }
+    .modal-box p { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 16px; }
+    .modal-box input {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #060a17;
+      color: white;
     }
   </style>
 </head>
@@ -360,101 +367,390 @@
   <header>
     <div class="brand">
       <img src="assets/logo.png" alt="Logo Organisasi" onerror="this.style.display='none'">
-      <div class="brand-text">
+      <div>
         <h1>UNDIAN DOORPRIZE LIVE</h1>
-        <p>Pantau Hasil Pengundian Secara Real-Time</p>
+        <p>Pengundian Transparan & Real-Time</p>
       </div>
     </div>
-    <div class="live-badge">
-      <span class="live-dot"></span>
-      <span>LIVE SYNC</span>
+
+    <div class="header-right">
+      <div class="live-badge">
+        <span class="live-dot"></span>
+        <span>LIVE SYNC</span>
+      </div>
+      <button class="btn btn-outline" id="btnOpenLogin" onclick="openLoginModal()">🔑 Login Operator Panggung</button>
+      <button class="btn btn-danger" id="btnOperatorLogout" style="display:none;" onclick="logoutOperator()">Keluar Operator</button>
     </div>
   </header>
 
   <div class="container">
-    <!-- PANGGUNG UTAMA (BATCH AKTIF) -->
-    <div class="stage-header">
-      <div class="stage-batch-title" id="stageTitle">MENUNGGU SESI UNDIAN...</div>
-      <div class="stage-sub" id="stageSub">Tetap pantau layar ini, pemenang akan muncul otomatis saat undian dimulai.</div>
-      <div class="progress-wrap" id="progressWrap">
+
+    <!-- PANEL KONTROL LIVE (MUNCUL DI LAYAR UTAMA JIKA OPERATOR LOGIN) -->
+    <div class="live-operator-bar" id="liveOperatorBar">
+      <div class="operator-controls">
+        <select id="liveBatchSelect">
+          <option value="">-- Memuat Daftar Batch... --</option>
+        </select>
+        <button class="btn btn-gold" id="btnLiveStart" onclick="startLiveBatchDraw()">🎰 MULAI UNDIAN BATCH</button>
+        <button class="btn btn-primary" id="btnLiveInstant" style="display:none;" onclick="forceCompleteLive()">⏭ Selesaikan Sekarang</button>
+        <button class="btn btn-outline" onclick="setStandbyLive()">Standby</button>
+      </div>
+      <div style="font-size:0.8rem; color:#93c5fd; font-weight:700;" id="operatorReadyInfo">
+        Peserta Siap Diundi: -
+      </div>
+    </div>
+
+    <!-- BANNER STATUS SESI -->
+    <div class="stage-banner">
+      <div>
+        <div class="stage-title" id="stageTitle">MENUNGGU SESI UNDIAN...</div>
+        <div class="stage-sub" id="stageSub">Pilih batch hadiah pada panel di atas untuk memulai pengundian live.</div>
+      </div>
+      <div class="progress-box" id="progressBox">
+        <div style="font-size:0.78rem; color:#fbbf24; font-weight:700; margin-bottom:5px;" id="progressText">Mengundi...</div>
         <div class="progress-track">
           <div class="progress-fill" id="progressFill"></div>
         </div>
       </div>
     </div>
 
-    <div class="cards-grid" id="activeStageGrid"></div>
+    <!-- TABEL LIST HORIZONTAL PEMENANG BATCH AKTIF -->
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="draw-table">
+          <thead>
+            <tr>
+              <th style="text-align:center;">NO</th>
+              <th>NIK</th>
+              <th>NAMA</th>
+              <th>DIVISI</th>
+              <th>HADIAH</th>
+              <th>GAMBAR HADIAH</th>
+              <th id="thOperatorAction" style="display:none;">AKSI PANITIA</th>
+            </tr>
+          </thead>
+          <tbody id="activeTableBody">
+            <tr>
+              <td colspan="7" style="text-align:center; padding:36px; color:#64748b;">
+                Belum ada sesi undian berjalan.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
-    <!-- RIWAYAT SELURUH PEMENANG + PENCARIAN -->
+    <!-- RIWAYAT SELURUH PEMENANG SAH -->
     <div class="history-section">
-      <div class="history-top">
-        <h2>Daftar Pemenang Sah (<span id="totalWinnerCount">0</span>)</h2>
-        <div class="filter-controls">
+      <div class="history-header">
+        <h2>Rekap Seluruh Pemenang Sah (<span id="totalWinnerCount">0</span>)</h2>
+        <div class="search-bar">
           <input type="text" id="searchInput" placeholder="Cari NIK, Nama, Divisi, atau Hadiah...">
           <select id="batchFilter">
             <option value="ALL">Semua Batch</option>
           </select>
         </div>
       </div>
-      <div class="cards-grid" id="historyGrid">
-        <div class="empty-state">Belum ada pemenang yang tercatat.</div>
+
+      <div class="table-card">
+        <div class="table-responsive">
+          <table class="draw-table">
+            <thead>
+              <tr>
+                <th style="text-align:center;">NO</th>
+                <th>NIK</th>
+                <th>NAMA</th>
+                <th>DIVISI</th>
+                <th>HADIAH</th>
+                <th>GAMBAR HADIAH</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <tr>
+                <td colspan="6" style="text-align:center; padding:30px; color:#64748b;">
+                  Belum ada data pemenang sah.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL LOGIN OPERATOR -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal-box">
+      <h3>Login Operator Panggung</h3>
+      <p>Masuk dengan akun panitia untuk menampilkan tombol pilih batch & pengundian langsung di layar ini.</p>
+      <form id="operatorLoginForm">
+        <input type="email" id="opEmail" required placeholder="Email panitia">
+        <input type="password" id="opPass" required placeholder="Password">
+        <div style="display:flex; gap:8px;">
+          <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">Masuk</button>
+          <button type="button" class="btn btn-outline" onclick="closeLoginModal()">Batal</button>
+        </div>
+        <p id="opLoginErr" style="color:#f87171; margin-top:10px; margin-bottom:0;"></p>
+      </form>
     </div>
   </div>
 
   <script type="module">
-    import { db } from "./firebase-config.js";
-    import { doc, collection, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { db, auth } from "./firebase-config.js";
+    import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      doc, collection, onSnapshot, query, orderBy, getDocs, setDoc, updateDoc, writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const DEFAULT_IMG = "assets/hadiah-default.png";
-    const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='16' fill='%231e293b'/><text x='50' y='62' font-size='48' text-anchor='middle'>🎁</text></svg>";
+    const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='14' fill='%231e293b'/><text x='50' y='62' font-size='46' text-anchor='middle'>🎁</text></svg>";
 
-    let allWinnersMap = new Map(); // nik -> winnerDoc
+    let isOperator = false;
+    let allWinnersMap = new Map();
     let currentLiveDoc = null;
     let animTimer = null;
 
-    // Dummy nama untuk animasi visual saat slot berputar (hemat kuota baca DB)
+    // Data khusus operator panggung (hanya dimuat jika login panitia)
+    let opPrizesList = [];
+    let opHadirMap = new Map();
+
     const DUMMY_NAMES = [
-      "MENGACAK DATA PESERTA...", "MENYARING KANDIDAT...", "MEMVERIFIKASI NIK...",
-      "UNDIAN BERLANGSUNG...", "SIAPKAN KARTU RFID...", "MENENTUKAN PEMENANG..."
+      "MENGACAK KANDIDAT...", "MENYARING PESERTA...", "MEMVERIFIKASI NIK...",
+      "UNDIAN BERLANGSUNG...", "MENENTUKAN PEMENANG..."
     ];
 
     function getImgSrc(path) {
       return path && path.trim() !== "" ? path.trim() : DEFAULT_IMG;
     }
 
-    function createCardHTML(item, stateClass, isClaimed) {
-      const imgSrc = getImgSrc(item.gambar);
-      const claimBadge = isClaimed
-        ? `<div class="claim-stamp">✓ Hadiah Diambil / Terverifikasi</div>`
-        : "";
+    // ==========================================
+    // 1. AUTH OPERATOR PANGGUNG
+    // ==========================================
+    window.openLoginModal = () => { document.getElementById("loginModal").style.display = "flex"; };
+    window.closeLoginModal = () => { document.getElementById("loginModal").style.display = "none"; };
+    window.logoutOperator = () => signOut(auth);
 
-      return `
-        <div class="winner-card ${stateClass} ${isClaimed ? 'claimed' : ''}">
-          <div class="prize-img-box">
-            <img src="${imgSrc}" alt="${item.hadiah}" onerror="this.onerror=null; this.src='${FALLBACK_SVG}';">
-          </div>
-          <div class="winner-info">
-            <div class="prize-label">🎁 ${item.hadiah}</div>
-            <div class="info-nik">NIK: ${item.nik}</div>
-            <div class="info-nama">${item.nama}</div>
-            <div class="info-divisi">DIVISI: ${item.divisi}</div>
-            ${claimBadge}
-          </div>
-        </div>
-      `;
-    }
+    document.getElementById("operatorLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      document.getElementById("opLoginErr").innerText = "";
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("opEmail").value.trim(),
+          document.getElementById("opPass").value
+        );
+        closeLoginModal();
+      } catch (err) {
+        document.getElementById("opLoginErr").innerText = "Login gagal: Email atau password salah.";
+      }
+    });
 
-    // 1. LISTEN KE DOKUMEN STATUS LIVE (1 DOKUMEN UNTUK 4.000 HP)
-    onSnapshot(doc(db, "liveStatus", "current"), (snap) => {
-      if (!snap.exists()) return;
-      currentLiveDoc = snap.data();
+    onAuthStateChanged(auth, async (user) => {
+      isOperator = !!user;
+      document.getElementById("liveOperatorBar").style.display = isOperator ? "flex" : "none";
+      document.getElementById("btnOpenLogin").style.display = isOperator ? "none" : "inline-flex";
+      document.getElementById("btnOperatorLogout").style.display = isOperator ? "inline-flex" : "none";
+      document.getElementById("thOperatorAction").style.display = isOperator ? "table-cell" : "none";
+
+      if (isOperator) {
+        await loadOperatorResources();
+      }
       renderStage();
     });
 
-    // 2. LISTEN KE KOLEKSI PEMENANG SAH (UNTUK STATUS BLOK HIJAU & RIWAYAT)
-    const winnersQuery = query(collection(db, "winners"), orderBy("drawnAt", "desc"));
-    onSnapshot(winnersQuery, (snapshot) => {
+    async function loadOperatorResources() {
+      const [prizesSnap, hadirSnap] = await Promise.all([
+        getDocs(collection(db, "batches")),
+        getDocs(collection(db, "pesertaHadir"))
+      ]);
+
+      opPrizesList = [];
+      prizesSnap.forEach((d) => opPrizesList.push({ id: d.id, ...d.data() }));
+
+      opHadirMap.clear();
+      hadirSnap.forEach((d) => opHadirMap.set(d.id, { nik: d.id, ...d.data() }));
+
+      refreshOperatorDropdown();
+    }
+
+    function refreshOperatorDropdown() {
+      if (!isOperator) return;
+      const select = document.getElementById("liveBatchSelect");
+      const prev = select.value;
+      const counts = {};
+
+      opPrizesList.forEach((p) => {
+        if (p.status === "TERSEDIA") {
+          counts[p.batch] = (counts[p.batch] || 0) + 1;
+        }
+      });
+
+      select.innerHTML = `<option value="">-- Pilih Batch Hadiah --</option>`;
+      Object.keys(counts).sort().forEach((b) => {
+        const opt = document.createElement("option");
+        opt.value = b;
+        opt.innerText = `${b} (${counts[b]} Hadiah • ${counts[b] * 3} Detik)`;
+        select.appendChild(opt);
+      });
+      if (counts[prev]) select.value = prev;
+
+      let aktifCount = 0;
+      opHadirMap.forEach((emp) => {
+        if ((emp.statusUndian || "AKTIF") === "AKTIF" && !allWinnersMap.has(emp.nik)) aktifCount++;
+      });
+      document.getElementById("operatorReadyInfo").innerText = `Peserta Siap Diundi: ${aktifCount.toLocaleString("id-ID")} Orang`;
+    }
+
+    // ==========================================
+    // 2. AKSI PENGUNDIAN & GUGURKAN DARI LAYAR LIVE
+    // ==========================================
+    window.startLiveBatchDraw = async function () {
+      if (!isOperator) return;
+      const selectedBatch = document.getElementById("liveBatchSelect").value;
+      if (!selectedBatch) return alert("Pilih Batch Hadiah terlebih dahulu!");
+
+      // Refresh data hadir terbaru sebelum mengundi agar peserta yang baru tap RFID ikut masuk
+      await loadOperatorResources();
+
+      const availablePrizes = opPrizesList.filter(
+        (p) => p.batch === selectedBatch && p.status === "TERSEDIA"
+      );
+      if (availablePrizes.length === 0) return alert("Stok hadiah di batch ini sudah habis.");
+
+      const candidates = [];
+      opHadirMap.forEach((emp) => {
+        if ((emp.statusUndian || "AKTIF") === "AKTIF" && !allWinnersMap.has(emp.nik)) {
+          candidates.push(emp);
+        }
+      });
+
+      if (candidates.length < availablePrizes.length) {
+        return alert(`Peserta aktif (${candidates.length}) kurang dari jumlah hadiah (${availablePrizes.length})!`);
+      }
+
+      // Acak Fisher-Yates
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+
+      const startTime = Date.now();
+      const intervalMs = 3000;
+      const batchWrite = writeBatch(db);
+      const liveItems = [];
+
+      availablePrizes.forEach((prize, idx) => {
+        const winner = candidates[idx];
+        const revealAt = startTime + (idx + 1) * intervalMs;
+
+        liveItems.push({
+          prizeId: prize.id,
+          hadiah: prize.hadiah,
+          gambar: prize.gambar || DEFAULT_IMG,
+          nik: winner.nik,
+          nama: winner.nama,
+          divisi: winner.divisi,
+          isGugur: false
+        });
+
+        batchWrite.set(doc(db, "winners", winner.nik), {
+          nik: winner.nik,
+          nama: winner.nama,
+          divisi: winner.divisi,
+          batch: selectedBatch,
+          hadiah: prize.hadiah,
+          gambar: prize.gambar || DEFAULT_IMG,
+          prizeId: prize.id,
+          status: "SAH",
+          claimed: false,
+          waktuKlaim: "",
+          drawnAt: revealAt
+        });
+
+        batchWrite.update(doc(db, "pesertaHadir", winner.nik), { statusUndian: "MENANG" });
+        batchWrite.update(doc(db, "batches", prize.id), {
+          status: "TERUNDI",
+          winnerNik: winner.nik,
+          winnerNama: winner.nama
+        });
+
+        winner.statusUndian = "MENANG";
+        prize.status = "TERUNDI";
+      });
+
+      batchWrite.set(doc(db, "liveStatus", "current"), {
+        status: "DRAWING",
+        batchName: selectedBatch,
+        startTime: startTime,
+        intervalMs: intervalMs,
+        items: liveItems
+      });
+
+      await batchWrite.commit();
+      refreshOperatorDropdown();
+    };
+
+    window.forceCompleteLive = async function () {
+      if (!isOperator || !currentLiveDoc) return;
+      await updateDoc(doc(db, "liveStatus", "current"), { status: "COMPLETED" });
+    };
+
+    window.setStandbyLive = async function () {
+      if (!isOperator) return;
+      await setDoc(doc(db, "liveStatus", "current"), {
+        status: "IDLE",
+        batchName: "",
+        startTime: 0,
+        intervalMs: 3000,
+        items: []
+      });
+    };
+
+    window.gugurkanLive = async function (nik) {
+      if (!isOperator) return;
+      const win = allWinnersMap.get(nik);
+      if (!win) return;
+      if (win.claimed) return alert("Hadiah sudah diambil (Blok Hijau), tidak bisa digugurkan.");
+
+      if (!confirm(`Gugurkan ${win.nama} (${win.nik})?\nHadiah "${win.hadiah}" akan masuk ke Batch Tambahan.`)) return;
+
+      const batchWrite = writeBatch(db);
+      batchWrite.update(doc(db, "winners", nik), {
+        status: "GUGUR",
+        gugurAt: new Date().toLocaleTimeString("id-ID", { hour12: false })
+      });
+      batchWrite.update(doc(db, "pesertaHadir", nik), { statusUndian: "GUGUR" });
+
+      if (win.prizeId) {
+        batchWrite.update(doc(db, "batches", win.prizeId), {
+          batch: "Batch Tambahan",
+          status: "TERSEDIA",
+          winnerNik: "",
+          winnerNama: ""
+        });
+      }
+
+      if (currentLiveDoc && Array.isArray(currentLiveDoc.items)) {
+        const updatedItems = currentLiveDoc.items.map((it) =>
+          it.nik === nik ? { ...it, isGugur: true } : it
+        );
+        batchWrite.update(doc(db, "liveStatus", "current"), { items: updatedItems });
+      }
+
+      await batchWrite.commit();
+      await loadOperatorResources();
+    };
+
+    // ==========================================
+    // 3. REALTIME LISTENER & RENDER TABEL HORIZONTAL
+    // ==========================================
+    onSnapshot(doc(db, "liveStatus", "current"), (snap) => {
+      currentLiveDoc = snap.exists() ? snap.data() : null;
+      renderStage();
+    });
+
+    onSnapshot(query(collection(db, "winners"), orderBy("drawnAt", "desc")), (snapshot) => {
       allWinnersMap.clear();
       const batches = new Set();
 
@@ -467,36 +763,53 @@
       });
 
       updateBatchDropdown(batches);
-      renderHistory();
-      // Perbarui juga warna hijau pada stage aktif jika pemenang baru saja tap klaim
+      renderHistoryTable();
+      if (isOperator) refreshOperatorDropdown();
       if (currentLiveDoc) renderStage(true);
     });
 
-    function renderStage(skipAnimRestart = false) {
-      if (!currentLiveDoc) return;
+    function buildRowHTML(no, item, rowClass, isClaimed, showActionBtn) {
+      const imgSrc = getImgSrc(item.gambar);
+      const claimTag = isClaimed ? `<br><span class="claim-pill">✓ Hadiah Diambil</span>` : "";
+      const actionCell = isOperator
+        ? `<td>${showActionBtn && !isClaimed ? `<button class="btn btn-danger" style="padding:5px 10px; font-size:0.75rem;" onclick="gugurkanLive('${item.nik}')">Gugurkan</button>` : "-"}</td>`
+        : "";
 
+      return `
+        <tr class="${rowClass} ${isClaimed ? 'row-claimed' : ''}">
+          <td class="col-no">${no}</td>
+          <td class="col-nik">${item.nik}</td>
+          <td class="col-nama">${item.nama}</td>
+          <td><span class="badge-divisi">${item.divisi}</span></td>
+          <td class="col-hadiah">${item.hadiah}${claimTag}</td>
+          <td><img class="prize-thumb" src="${imgSrc}" alt="${item.hadiah}" onerror="this.onerror=null; this.src='${FALLBACK_SVG}';"></td>
+          ${actionCell}
+        </tr>
+      `;
+    }
+
+    function renderStage(skipAnimRestart = false) {
       const stageTitle = document.getElementById("stageTitle");
       const stageSub = document.getElementById("stageSub");
-      const progressWrap = document.getElementById("progressWrap");
+      const progressBox = document.getElementById("progressBox");
+      const progressText = document.getElementById("progressText");
       const progressFill = document.getElementById("progressFill");
-      const grid = document.getElementById("activeStageGrid");
+      const btnInstant = document.getElementById("btnLiveInstant");
+      const tbody = document.getElementById("activeTableBody");
+      const colSpan = isOperator ? 7 : 6;
 
-      const { status, batchName, items = [], startTime = 0, intervalMs = 3000 } = currentLiveDoc;
-
-      if (status === "IDLE" || items.length === 0) {
+      if (!currentLiveDoc || currentLiveDoc.status === "IDLE" || !currentLiveDoc.items?.length) {
         if (animTimer) clearInterval(animTimer);
-        stageTitle.innerText = "MENUNGGU SESI UNDIAN BERIKUTNYA";
-        stageSub.innerText = "Pastikan Anda sudah melakukan scan ID Card di pintu masuk.";
-        progressWrap.style.display = "none";
-        grid.innerHTML = "";
+        stageTitle.innerText = "MENUNGGU SESI UNDIAN...";
+        stageSub.innerText = "Pastikan ID Card sudah terdaftar di pos registrasi. Pemenang akan tampil otomatis.";
+        progressBox.style.display = "none";
+        btnInstant.style.display = "none";
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:36px; color:#64748b;">Belum ada sesi undian yang aktif.</td></tr>`;
         return;
       }
 
-      if (skipAnimRestart && status === "DRAWING") {
-        // Biarkan interval animasi berjalan, hanya update warna klaim jika ada
-        return;
-      }
-
+      const { status, batchName, items, startTime = 0, intervalMs = 3000 } = currentLiveDoc;
+      if (skipAnimRestart && status === "DRAWING") return;
       if (animTimer) clearInterval(animTimer);
 
       const updateFrame = () => {
@@ -508,18 +821,19 @@
           : Math.min(items.length, Math.floor(elapsed / intervalMs));
 
         if (activeIndex < items.length) {
-          stageTitle.innerText = `MENGUNDI ${batchName}`;
-          stageSub.innerText = `Menarik Hadiah ke-${activeIndex + 1} dari ${items.length}...`;
-          progressWrap.style.display = "block";
-          const slotProgress = ((elapsed % intervalMs) / intervalMs) * 100;
-          progressFill.style.width = `${slotProgress}%`;
+          stageTitle.innerText = `MENGUNDI: ${batchName}`;
+          stageSub.innerText = `Menarik pemenang ke-${activeIndex + 1} dari ${items.length} hadiah (Jeda 3 detik/hadiah)...`;
+          progressBox.style.display = "block";
+          btnInstant.style.display = isOperator ? "inline-flex" : "none";
+          progressText.innerText = `Slot #${activeIndex + 1} / ${items.length}`;
+          progressFill.style.width = `${((elapsed % intervalMs) / intervalMs) * 100}%`;
         } else {
-          stageTitle.innerText = `HASIL UNDIAN ${batchName}`;
-          stageSub.innerText = `Selamat kepada seluruh pemenang! Silakan menuju meja panitia dengan membawa ID Card.`;
-          progressWrap.style.display = "none";
+          stageTitle.innerText = `PEMENANG ${batchName}`;
+          stageSub.innerText = `Selamat kepada seluruh pemenang! Silakan menuju meja panitia dengan ID Card.`;
+          progressBox.style.display = "none";
+          btnInstant.style.display = "none";
           if (animTimer) clearInterval(animTimer);
 
-          // Efek konfeti saat batch selesai
           if (status === "DRAWING" && elapsed >= totalDuration && elapsed < totalDuration + 1500) {
             if (typeof confetti === "function") {
               confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
@@ -527,51 +841,50 @@
           }
         }
 
-        let html = "";
+        let rowsHTML = "";
         items.forEach((item, idx) => {
-          // Cek apakah pemenang ini gugur setelah undian
-          const liveWinnerRecord = allWinnersMap.get(item.nik);
+          const no = idx + 1;
+          const liveWinner = allWinnersMap.get(item.nik);
           const isGugur = item.isGugur === true;
 
           if (idx < activeIndex) {
             if (isGugur) {
-              html += `
-                <div class="winner-card queued" style="border-color:#ef4444;">
-                  <div class="winner-info">
-                    <div class="prize-label" style="color:#fca5a5;">❌ GUGUR / HANGUS (${item.hadiah})</div>
-                    <div class="info-nama" style="font-size:1rem; color:#94a3b8;">Hadiah dipindahkan ke Batch Tambahan</div>
-                  </div>
-                </div>`;
+              rowsHTML += `
+                <tr class="row-gugur">
+                  <td class="col-no">${no}</td>
+                  <td class="col-nik" style="text-decoration:line-through;">${item.nik}</td>
+                  <td class="col-nama" style="text-decoration:line-through;">${item.nama} (GUGUR)</td>
+                  <td><span class="badge-divisi">${item.divisi}</span></td>
+                  <td class="col-hadiah" style="color:#fca5a5;">${item.hadiah} → Batch Tambahan</td>
+                  <td><img class="prize-thumb" src="${getImgSrc(item.gambar)}" onerror="this.onerror=null; this.src='${FALLBACK_SVG}';"></td>
+                  ${isOperator ? "<td>-</td>" : ""}
+                </tr>`;
             } else {
-              const isClaimed = liveWinnerRecord ? liveWinnerRecord.claimed === true : false;
-              html += createCardHTML(item, "revealed", isClaimed);
+              const isClaimed = liveWinner ? liveWinner.claimed === true : false;
+              rowsHTML += buildRowHTML(no, item, "row-revealed", isClaimed, true);
             }
           } else if (idx === activeIndex) {
-            // Slot yang sedang berputar selama 3 detik
-            const randomCode = Math.floor(10000000 + Math.random() * 90000000);
-            const randomLabel = DUMMY_NAMES[Math.floor(Math.random() * DUMMY_NAMES.length)];
             const fakeItem = {
+              nik: Math.floor(10000000 + Math.random() * 90000000),
+              nama: DUMMY_NAMES[Math.floor(Math.random() * DUMMY_NAMES.length)],
+              divisi: "MENGACAK...",
               hadiah: item.hadiah,
-              gambar: item.gambar,
-              nik: randomCode,
-              nama: randomLabel,
-              divisi: "MENGACAK..."
+              gambar: item.gambar
             };
-            html += createCardHTML(fakeItem, "spinning", false);
+            rowsHTML += buildRowHTML(no, fakeItem, "row-spinning", false, false);
           } else {
-            // Slot yang masih menunggu antrean 3 detik berikutnya
             const queueItem = {
-              hadiah: item.hadiah,
-              gambar: item.gambar,
               nik: "--------",
-              nama: `Antrean Hadiah #${idx + 1}`,
-              divisi: "MENUNGGU GILIRAN"
+              nama: "Menunggu Giliran Undian...",
+              divisi: "ANTRIAN",
+              hadiah: item.hadiah,
+              gambar: item.gambar
             };
-            html += createCardHTML(queueItem, "queued", false);
+            rowsHTML += buildRowHTML(no, queueItem, "row-queued", false, false);
           }
         });
 
-        grid.innerHTML = html;
+        tbody.innerHTML = rowsHTML;
       };
 
       updateFrame();
@@ -590,42 +903,50 @@
         opt.innerText = b;
         select.appendChild(opt);
       });
-      if (Array.from(batches).includes(currentVal)) {
-        select.value = currentVal;
-      }
+      if (Array.from(batches).includes(currentVal)) select.value = currentVal;
     }
 
-    function renderHistory() {
+    function renderHistoryTable() {
       const keyword = document.getElementById("searchInput").value.toLowerCase().trim();
       const batchVal = document.getElementById("batchFilter").value;
-      const grid = document.getElementById("historyGrid");
+      const tbody = document.getElementById("historyTableBody");
       const countSpan = document.getElementById("totalWinnerCount");
 
       const list = Array.from(allWinnersMap.values()).filter((w) => {
         const matchBatch = batchVal === "ALL" || w.batch === batchVal;
-        const matchKeyword =
-          !keyword ||
+        const matchKey = !keyword ||
           (w.nik && w.nik.toLowerCase().includes(keyword)) ||
           (w.nama && w.nama.toLowerCase().includes(keyword)) ||
           (w.divisi && w.divisi.toLowerCase().includes(keyword)) ||
           (w.hadiah && w.hadiah.toLowerCase().includes(keyword));
-        return matchBatch && matchKeyword;
+        return matchBatch && matchKey;
       });
 
       countSpan.innerText = allWinnersMap.size;
 
       if (list.length === 0) {
-        grid.innerHTML = `<div class="empty-state">Tidak ada data pemenang yang sesuai pencarian.</div>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:28px; color:#64748b;">Tidak ada data pemenang yang cocok.</td></tr>`;
         return;
       }
 
-      grid.innerHTML = list
-        .map((w) => createCardHTML(w, "revealed", w.claimed === true))
-        .join("");
+      tbody.innerHTML = list.map((w, idx) => {
+        const isClaimed = w.claimed === true;
+        const claimTag = isClaimed ? `<br><span class="claim-pill">✓ Hadiah Diambil</span>` : "";
+        return `
+          <tr class="row-revealed ${isClaimed ? 'row-claimed' : ''}">
+            <td class="col-no">${idx + 1}</td>
+            <td class="col-nik">${w.nik}</td>
+            <td class="col-nama">${w.nama}</td>
+            <td><span class="badge-divisi">${w.divisi}</span></td>
+            <td class="col-hadiah">${w.hadiah} <span style="font-size:0.75rem; color:#94a3b8;">(${w.batch})</span>${claimTag}</td>
+            <td><img class="prize-thumb" src="${getImgSrc(w.gambar)}" alt="${w.hadiah}" onerror="this.onerror=null; this.src='${FALLBACK_SVG}';"></td>
+          </tr>
+        `;
+      }).join("");
     }
 
-    document.getElementById("searchInput").addEventListener("input", renderHistory);
-    document.getElementById("batchFilter").addEventListener("change", renderHistory);
+    document.getElementById("searchInput").addEventListener("input", renderHistoryTable);
+    document.getElementById("batchFilter").addEventListener("change", renderHistoryTable);
   </script>
 </body>
 </html>
